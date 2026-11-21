@@ -1,4 +1,4 @@
-import { pgEnum, pgTable, varchar } from "drizzle-orm/pg-core"
+import { index, pgEnum, pgTable, varchar } from "drizzle-orm/pg-core"
 import { createdAt, id, updatedAt } from "../schemaHelpers"
 import { UserTable } from "./user"
 import { relations } from "drizzle-orm"
@@ -12,18 +12,22 @@ export const experienceLevelEnum = pgEnum(
   experienceLevels
 )
 
-export const JobInfoTable = pgTable("job_info", {
-  id,
-  title: varchar(),
-  name: varchar().notNull(),
-  experienceLevel: experienceLevelEnum().notNull(),
-  description: varchar().notNull(),
-  userId: varchar()
-    .references(() => UserTable.id, { onDelete: "cascade" })
-    .notNull(),
-  createdAt,
-  updatedAt,
-})
+export const JobInfoTable = pgTable(
+  "job_info",
+  {
+    id,
+    title: varchar(),
+    name: varchar().notNull(),
+    experienceLevel: experienceLevelEnum().notNull(),
+    description: varchar().notNull(),
+    userId: varchar()
+      .references(() => UserTable.id, { onDelete: "cascade" })
+      .notNull(),
+    createdAt,
+    updatedAt,
+  },
+  table => [index("job_info_userId_index").on(table.userId)]
+)
 
 export const jobInfoRelations = relations(JobInfoTable, ({ one, many }) => ({
   user: one(UserTable, {

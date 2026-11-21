@@ -1,5 +1,24 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Features
+
+### 🔄 Tab Switching Detection
+- **Focus Monitoring**: Automatic detection when users switch tabs or windows during interviews
+- **Alert System**: Real-time alerts for detected tab switching with timestamps
+- **Auto-Termination**: Sessions automatically end after 3 alerts to maintain integrity
+- **Consistent UI**: Seamlessly integrated with existing design system
+
+### Available in:
+- **Practice Interviews**: Voice-based mock interviews with Hume AI
+- **Technical Questions**: Coding and technical question practice sessions
+
+### How it works:
+1. Tab monitoring automatically starts when beginning an interview/question session
+2. System detects when the user switches away from the current tab
+3. Alerts are displayed in real-time with timestamps
+4. After 3 alerts, the session automatically terminates
+5. All alerts are logged for review
+
 ## Getting Started
 
 First, run the development server:

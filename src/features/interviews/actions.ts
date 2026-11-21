@@ -13,6 +13,7 @@ import { PLAN_LIMIT_MESSAGE, RATE_LIMIT_MESSAGE } from "@/lib/errorToast"
 import { env } from "@/data/env/server"
 import arcjet, { tokenBucket, request } from "@arcjet/next"
 import { generateAiInterviewFeedback } from "@/services/ai/interviews"
+import { parseInterviewRating } from "./ratingParser"
 
 const aj = arcjet({
   characteristics: ["userId"],
@@ -137,7 +138,8 @@ export async function generateInterviewFeedback(interviewId: string) {
     }
   }
 
-  await updateInterviewDb(interviewId, { feedback })
+  const rating = parseInterviewRating(feedback)
+  await updateInterviewDb(interviewId, { feedback, rating })
 
   return { error: false }
 }

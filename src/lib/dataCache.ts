@@ -1,4 +1,13 @@
-type CacheTag = "users" | "jobInfos" | "interviews" | "questions"
+type CacheTag =
+  | "users"
+  | "jobInfos"
+  | "interviews"
+  | "questions"
+  | "questionBankItems"
+  | "practiceSessions"
+  | "sessionAttempts"
+  | "analytics"
+  | "analytics-benchmarks"
 
 export function getGlobalTag(tag: CacheTag) {
   return `global:${tag}` as const

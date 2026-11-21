@@ -1,10 +1,12 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { TabSwitchingAlerts } from "@/components/TabSwitchingAlerts"
 import { env } from "@/data/env/client"
 import { JobInfoTable } from "@/drizzle/schema"
 import { createInterview, updateInterview } from "@/features/interviews/actions"
 import { errorToast } from "@/lib/errorToast"
+import { useTabSwitching } from "@/lib/hooks/useTabSwitching"
 import { CondensedMessages } from "@/services/hume/components/CondensedMessages"
 import { condenseChatMessages } from "@/services/hume/lib/condenseChatMessages"
 import { useVoice, VoiceReadyState } from "@humeai/voice-react"
@@ -33,6 +35,20 @@ export function StartCall({
   const durationRef = useRef(callDurationTimestamp)
   const router = useRouter()
   durationRef.current = callDurationTimestamp
+
+  // Tab switching monitoring setup
+  const { alertState, startMonitoring, stopMonitoring, resetAlerts } = useTabSwitching(
+    () => {
+      // Auto-end interview when max alerts reached
+      if (readyState === VoiceReadyState.OPEN) {
+        // Force disconnect if interview is active
+        // Note: Hume voice doesn't have a direct disconnect method, so we'll navigate away
+        router.push(`/app/job-infos/${jobInfo.id}/interviews/${interviewId}`)
+      }
+    },
+    3, // Max 3 alerts
+    5000 // 5 second cooldown between alerts
+  )
 
   // Sync chat ID
   useEffect(() => {
@@ -66,6 +82,24 @@ export function StartCall({
     }
     router.push(`/app/job-infos/${jobInfo.id}/interviews/${interviewId}`)
   }, [interviewId, readyState, router, jobInfo.id])
+
+  // Start monitoring when interview begins
+  useEffect(() => {
+    if (readyState === VoiceReadyState.OPEN && interviewId) {
+      startMonitoring()
+    } else {
+      stopMonitoring()
+    }
+
+    return () => stopMonitoring()
+  }, [readyState, interviewId, startMonitoring, stopMonitoring])
+
+  // Reset alerts when starting new interview
+  useEffect(() => {
+    if (interviewId) {
+      resetAlerts()
+    }
+  }, [interviewId, resetAlerts])
 
   if (readyState === VoiceReadyState.IDLE) {
     return (
@@ -116,6 +150,18 @@ export function StartCall({
       <div className="container py-6 flex flex-col items-center justify-end gap-4">
         <Messages user={user} />
         <Controls />
+
+        {/* Tab Switching Alerts Section */}
+        {readyState === VoiceReadyState.OPEN && (
+          <div className="w-full max-w-4xl">
+            <TabSwitchingAlerts
+              alerts={alertState.alerts}
+              alertCount={alertState.count}
+              maxAlerts={alertState.maxAlerts}
+              isInterviewEnded={alertState.isInterviewEnded}
+            />
+          </div>
+        )}
       </div>
     </div>
   )

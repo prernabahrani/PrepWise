@@ -2,6 +2,7 @@
 
 import { BackLink } from "@/components/BackLink"
 import { MarkdownRenderer } from "@/components/MarkdownRenderer"
+import { TabSwitchingAlerts } from "@/components/TabSwitchingAlerts"
 import { Button } from "@/components/ui/button"
 import { LoadingSwap } from "@/components/ui/loading-swap"
 import {
@@ -16,8 +17,14 @@ import {
   questionDifficulties,
   QuestionDifficulty,
 } from "@/drizzle/schema"
-import { formatQuestionDifficulty } from "@/features/questions/formatters"
-import { useMemo, useState } from "react"
+import {
+  formatQuestionDifficulty,
+  stripScoreLine,
+  extractScore,
+} from "@/features/questions/formatters"
+import { Badge } from "@/components/ui/badge"
+import { useTabSwitching } from "@/lib/hooks/useTabSwitching"
+import { useMemo, useState, useEffect } from "react"
 import { useCompletion } from "@ai-sdk/react"
 import { errorToast } from "@/lib/errorToast"
 import z from "zod"
@@ -31,6 +38,20 @@ export function NewQuestionClientPage({
 }) {
   const [status, setStatus] = useState<Status>("init")
   const [answer, setAnswer] = useState<string | null>(null)
+
+  // Tab switching monitoring setup
+  const { alertState, startMonitoring, stopMonitoring, resetAlerts } = useTabSwitching(
+    () => {
+      // Auto-end session when max alerts reached
+      setStatus("init")
+      setQuestion("")
+      setFeedback("")
+      setAnswer(null)
+      stopMonitoring()
+    },
+    3, // Max 3 alerts
+    5000 // 5 second cooldown between alerts
+  )
 
   const {
     complete: generateQuestion,
@@ -72,6 +93,24 @@ export function NewQuestionClientPage({
     return parsed.data.questionId
   }, [data])
 
+  // Start monitoring when question is generated
+  useEffect(() => {
+    if (status !== "init") {
+      startMonitoring()
+    } else {
+      stopMonitoring()
+    }
+
+    return () => stopMonitoring()
+  }, [status, startMonitoring, stopMonitoring])
+
+  // Reset alerts when starting new session
+  useEffect(() => {
+    if (status === "init") {
+      resetAlerts()
+    }
+  }, [status, resetAlerts])
+
   return (
     <div className="flex flex-col items-center gap-4 w-full mx-w-[2000px] mx-auto flex-grow h-screen-header">
       <div className="container flex gap-4 mt-4 items-center justify-between">
@@ -86,6 +125,8 @@ export function NewQuestionClientPage({
             setQuestion("")
             setFeedback("")
             setAnswer(null)
+            resetAlerts()
+            stopMonitoring()
           }}
           disableAnswerButton={
             answer == null || answer.trim() === "" || questionId == null
@@ -107,6 +148,19 @@ export function NewQuestionClientPage({
         />
         <div className="flex-grow hidden md:block" />
       </div>
+
+      {/* Tab Switching Alerts Section */}
+      {status !== "init" && (
+        <div className="w-full max-w-4xl px-4">
+          <TabSwitchingAlerts
+            alerts={alertState.alerts}
+            alertCount={alertState.count}
+            maxAlerts={alertState.maxAlerts}
+            isInterviewEnded={alertState.isInterviewEnded}
+          />
+        </div>
+      )}
+
       <QuestionContainer
         question={question}
         feedback={feedback}
@@ -155,9 +209,18 @@ function QuestionContainer({
               <ResizableHandle withHandle />
               <ResizablePanel id="feedback" defaultSize={75} minSize={5}>
                 <ScrollArea className="h-full min-w-48 *:h-full">
-                  <MarkdownRenderer className="p-6">
-                    {feedback}
-                  </MarkdownRenderer>
+                  <div className="p-6">
+                    {extractScore(feedback) != null && (
+                      <div className="mb-4">
+                        <Badge variant="secondary" className="font-mono text-sm px-2.5 py-0.5">
+                          Score: {extractScore(feedback)}/10
+                        </Badge>
+                      </div>
+                    )}
+                    <MarkdownRenderer>
+                      {stripScoreLine(feedback)}
+                    </MarkdownRenderer>
+                  </div>
                 </ScrollArea>
               </ResizablePanel>
             </>

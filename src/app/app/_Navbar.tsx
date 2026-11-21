@@ -4,8 +4,10 @@ import {
   BookOpenIcon,
   BrainCircuitIcon,
   FileSlidersIcon,
+  LayoutDashboardIcon,
   LogOut,
   SpeechIcon,
+  TimerIcon,
   User,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/ThemeToggle"
@@ -31,16 +33,38 @@ export function Navbar({ user }: { user: { name: string; imageUrl: string } }) {
   const { openUserProfile } = useClerk()
   const { jobInfoId } = useParams()
   const pathName = usePathname()
+  const isDashboardActive = pathName.startsWith("/app/dashboard")
+  const isPracticeActive = pathName.startsWith("/app/practice")
 
   return (
     <nav className="h-header border-b">
       <div className="container flex h-full items-center justify-between">
         <Link href="/app" className="flex items-center gap-2">
           <BrainCircuitIcon className="size-8 text-primary" />
-          <span className="text-xl font-bold">Landr</span>
+          <span className="text-xl font-bold">PrepWise</span>
         </Link>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
+          <Button
+            variant={isDashboardActive ? "secondary" : "ghost"}
+            asChild
+            className="cursor-pointer"
+          >
+            <Link href="/app/dashboard">
+              <LayoutDashboardIcon className="size-4" />
+              <span>Dashboard</span>
+            </Link>
+          </Button>
+          <Button
+            variant={isPracticeActive ? "secondary" : "ghost"}
+            asChild
+            className="cursor-pointer"
+          >
+            <Link href="/app/practice">
+              <TimerIcon className="size-4" />
+              <span>Practice</span>
+            </Link>
+          </Button>
           {typeof jobInfoId === "string" &&
             navLinks.map(({ name, href, Icon }) => {
               const hrefPath = `/app/job-infos/${jobInfoId}/${href}`

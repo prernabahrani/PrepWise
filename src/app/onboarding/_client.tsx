@@ -1,6 +1,6 @@
 "use client"
 
-import { getUser } from "@/features/users/actions"
+import { ensureUserExists, getUser } from "@/features/users/actions"
 import { Loader2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
@@ -10,7 +10,7 @@ export function OnboardingClient({ userId }: { userId: string }) {
 
   useEffect(() => {
     const intervalId = setInterval(async () => {
-      const user = await getUser(userId)
+      const user = (await ensureUserExists(userId)) ?? (await getUser(userId))
       if (user == null) return
 
       router.replace("/app")

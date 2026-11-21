@@ -8,10 +8,26 @@ import { cacheTag } from "next/dist/server/use-cache/cache-tag"
 export async function getCurrentUser({ allData = false } = {}) {
   const { userId, redirectToSignIn } = await auth()
 
+  if (userId == null) {
+    return {
+      userId: null,
+      redirectToSignIn,
+      user: undefined,
+    }
+  }
+
+  if (!allData) {
+    return {
+      userId,
+      redirectToSignIn,
+      user: undefined,
+    }
+  }
+
   return {
     userId,
     redirectToSignIn,
-    user: allData && userId != null ? await getUser(userId) : undefined,
+    user: await getUser(userId),
   }
 }
 
